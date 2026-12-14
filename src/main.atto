@@ -67,7 +67,31 @@ fnc check(bool condition, String scenario): void {
   fi
 }
 
+// Fixed-point hybrid model: dx/dt = 2 until threshold event, then dx/dt = -1.
+// Tick size is one; integer values are exact for this piecewise constant rate.
+fnc hybrid(): void {
+  let mut EventQueue q = new EventQueue();
+  check(q.schedule(3,1) && q.schedule(5,2), "mode switch and stop");
+  let int x = 0;
+  let int t = 0;
+  let int rate = 2;
+  val first = q.step();
+  while t < q.now(); do
+    x = x+rate;
+    t = t+1;
+  done
+  check(first == 1 && x == 6 && t == 3, "threshold witness");
+  rate = -1;
+  val second = q.step();
+  while t < q.now(); do
+    x = x+rate;
+    t = t+1;
+  done
+  check(second == 2 && x == 4 && t == 5 && q.step() == 0, "hybrid trajectory");
+}
+
 pub fnc main(): void {
+  hybrid();
   exercise();
   stdio.stdout.println("PASS discrete-event-simulation");
 }
