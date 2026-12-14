@@ -82,6 +82,34 @@ fnc exercise(): void {
     i = i+1;
   done
   check(!bounded.schedule(3,9) && bounded.step() == 2 && !bounded.schedule(3,9), "lifetime capacity bounded");
+  let int a = 0;
+  let int cases = 0;
+  while a < 4; do
+    let int b = 0;
+    while b < 4; do
+      let int c = 0;
+      while c < 4; do
+        let mut EventQueue q = new EventQueue();
+        check(q.schedule(a+0,1) && q.schedule(b+0,2) && q.schedule(c+0,3), "three-event admission");
+        // Cancel middle insertion and compare remaining events by stable timestamp order.
+        check(q.cancel(2) && !q.cancel(2), "one-shot cancel");
+        val first = q.step();
+        if a <= c; do
+          check(first == 1 && q.now() == a, "stable first");
+          check(q.step() == 3 && q.now() == c, "stable second");
+        else
+          check(first == 3 && q.now() == c, "earliest first");
+          check(q.step() == 1 && q.now() == a, "earliest second");
+        fi
+        check(q.step() == 0 && !q.cancel(1) && !q.cancel(3), "terminal events cannot cancel");
+        cases = cases+1;
+        c = c+1;
+      done
+      b = b+1;
+    done
+    a = a+1;
+  done
+  check(cases == 64, "cancellation history inventory");
   val firstRun = run_scenario();
   val secondRun = run_scenario();
   check(firstRun == secondRun && firstRun == 2341, "deterministic event trace");
