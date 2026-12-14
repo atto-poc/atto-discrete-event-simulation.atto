@@ -5,9 +5,14 @@ define class EventQueue as
   let int clock = 0;
 
   pub schedule(mut self EventQueue)(int when, int eventId): bool {
-    if when < self.clock || eventId <= 0; do
+    if when < self.clock || eventId <= 0 || self.eventIds.size >= 8; do
       return false;
     fi
+    let int slot = 0;
+    while slot < self.eventIds.size; do
+      if self.eventIds.get(slot) == eventId; do return false; fi
+      slot = slot+1;
+    done
     self.timestamps.add(when);
     self.eventIds.add(eventId);
     self.pending.add(1);
@@ -34,6 +39,18 @@ define class EventQueue as
     return self.eventIds.get(selected);
   }
 
+  pub cancel(mut self EventQueue)(int eventId): bool {
+    let int slot = 0;
+    while slot < self.eventIds.size; do
+      if self.eventIds.get(slot) == eventId && self.pending.get(slot) == 1; do
+        self.pending.set(slot,0);
+        return true;
+      fi
+      slot = slot+1;
+    done
+    return false;
+  }
+
   pub fnc now(): int {
     return self.clock;
   }
@@ -56,6 +73,15 @@ fnc run_scenario(): int {
 }
 
 fnc exercise(): void {
+  let mut EventQueue bounded = new EventQueue();
+  check(bounded.schedule(1,1) && !bounded.schedule(2,1) && bounded.cancel(1) && !bounded.cancel(1), "duplicate and cancellation");
+  check(bounded.step() == 0 && bounded.now() == 0 && !bounded.schedule(1,1), "cancelled ID cannot be reused");
+  let int i = 2;
+  while i <= 8; do
+    check(bounded.schedule(2,i+0), "capacity admission");
+    i = i+1;
+  done
+  check(!bounded.schedule(3,9) && bounded.step() == 2 && !bounded.schedule(3,9), "lifetime capacity bounded");
   val firstRun = run_scenario();
   val secondRun = run_scenario();
   check(firstRun == secondRun && firstRun == 2341, "deterministic event trace");
