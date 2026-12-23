@@ -84,8 +84,10 @@ fn node_models_pass() {
 #[test]
 fn z3_transfer_proof_matches_pinned_results() {
     match proofs::run_proof() {
-        proofs::ProofArm::Verified(out) => {
-            println!("z3 results: {:?}", out.stdout_lines());
+        proofs::ProofArm::Verified(results) => {
+            for (proof, out) in &results {
+                println!("{proof} results: {:?}", out.stdout_lines());
+            }
         }
         proofs::ProofArm::Skipped(reason) => {
             println!("SKIPPED z3 proof: {reason}");
